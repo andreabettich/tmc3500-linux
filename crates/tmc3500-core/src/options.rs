@@ -286,6 +286,12 @@ fn parse_page_size(v: &str) -> Result<MediaSize, OptError> {
     if v == "Label108x174.8mm" {
         return Ok(MediaSize::Label108x1748);
     }
+    if v == "Badge106x275mm" {
+        return Ok(MediaSize::Custom {
+            width: 1060,
+            length: 2750,
+        });
+    }
     let body = v.strip_prefix("Custom.").ok_or_else(|| bad(KEY, v))?;
     let (body, unit) = [
         ("in", Unit::In),
@@ -539,6 +545,14 @@ mod tests {
         assert_eq!(c.after_print, AfterPrint::CutEveryPage);
         assert_eq!(c.vacuum, Vacuum::Auto);
         assert_eq!((c.copies, c.collate), (1, false));
+    }
+
+    #[test]
+    fn badge_named_media_matches_exact_custom_size() {
+        assert_eq!(
+            cfg("PageSize=Badge106x275mm").media,
+            cfg("PageSize=Custom.106x275mm").media
+        );
     }
 
     #[test]

@@ -5,6 +5,21 @@ use std::time::{Duration, Instant};
 use tmc3500_common::alert::{Alerter, Event, HookOutcome};
 use tmc3500_core::status::printer::EventKind;
 
+#[test]
+fn effective_uid_matches_the_operating_system() {
+    let output = std::process::Command::new("/usr/bin/id")
+        .arg("-u")
+        .output()
+        .unwrap();
+    assert!(output.status.success());
+    let expected: u32 = std::str::from_utf8(&output.stdout)
+        .unwrap()
+        .trim()
+        .parse()
+        .unwrap();
+    assert_eq!(tmc3500_common::alert::effective_uid(), expected);
+}
+
 fn hook(dir: &Path, name: &str, body: &str, mode: u32) {
     let p = dir.join(name);
     fs::write(&p, format!("#!/bin/sh\n{body}\n")).unwrap();

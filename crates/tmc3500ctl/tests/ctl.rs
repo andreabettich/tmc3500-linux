@@ -431,10 +431,15 @@ fn marker_is_removed_before_the_job_is_resumed() {
 }
 
 /// Two fake printers on different loopback addresses, configured as two queues.
+#[cfg(target_os = "macos")]
+const SECOND_HOST: &str = "::1";
+#[cfg(not(target_os = "macos"))]
+const SECOND_HOST: &str = "127.0.0.2";
+
 fn two_printers(h: &H) -> (FakePrinter, FakePrinter) {
     let a = FakePrinter::start_local().unwrap();
     let b = FakePrinter::start(tmc3500_fakeprinter::Options {
-        bind: "127.0.0.2".parse().unwrap(),
+        bind: SECOND_HOST.parse().unwrap(),
         ..Default::default()
     })
     .unwrap();
@@ -443,7 +448,7 @@ fn two_printers(h: &H) -> (FakePrinter, FakePrinter) {
         format!(
             "[snmp]\ntimeout_ms = 200\nretries = 0\n\
              [[printers]]\nqueue = \"TM-C3500-1\"\nhost = \"127.0.0.1\"\nsnmp_port = {}\n\
-             [[printers]]\nqueue = \"TM-C3500-2\"\nhost = \"127.0.0.2\"\nsnmp_port = {}\n",
+             [[printers]]\nqueue = \"TM-C3500-2\"\nhost = \"{SECOND_HOST}\"\nsnmp_port = {}\n",
             a.snmp_port(),
             b.snmp_port()
         ),
@@ -482,7 +487,7 @@ fn status_reports_every_configured_printer() {
     let j = json(&h.run(&["status", "--json", "--queue", "TM-C3500-2"]));
     assert!(j.get("printers").is_none(), "{j}");
     assert_eq!(j["queue"], "TM-C3500-2");
-    assert_eq!(j["printer"], "127.0.0.2");
+    assert_eq!(j["printer"], SECOND_HOST);
     // ink and counters too
     let j = json(&h.run(&["ink", "--json"]));
     assert_eq!(j["printers"].as_array().unwrap().len(), 2, "{j}");

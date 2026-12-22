@@ -356,8 +356,12 @@ fn once_polls_every_configured_printer() {
     let h = H::new();
     let a = FakePrinter::start_local().unwrap();
     // a second loopback address, so the two printers have different hosts
+    #[cfg(target_os = "macos")]
+    let second_host = "::1";
+    #[cfg(not(target_os = "macos"))]
+    let second_host = "127.0.0.2";
     let b = FakePrinter::start(tmc3500_fakeprinter::Options {
-        bind: "127.0.0.2".parse().unwrap(),
+        bind: second_host.parse().unwrap(),
         ..Default::default()
     })
     .unwrap();
@@ -371,7 +375,7 @@ fn once_polls_every_configured_printer() {
                  [alerts]\ndir = \"{d}/alert.d\"\nstate_dir = \"{d}/state\"\n\
                  [monitor]\ninterval_ms = 60000\ntextfile = \"{}\"\n\
                  [[printers]]\nqueue = \"TM-C3500-1\"\nhost = \"127.0.0.1\"\nsnmp_port = {}\n\
-                 [[printers]]\nqueue = \"TM-C3500-2\"\nhost = \"127.0.0.2\"\nsnmp_port = {}\n{extra}",
+                 [[printers]]\nqueue = \"TM-C3500-2\"\nhost = \"{second_host}\"\nsnmp_port = {}\n{extra}",
                 h.textfile().display(),
                 a.snmp_port(),
                 b.snmp_port()
@@ -403,7 +407,9 @@ fn once_polls_every_configured_printer() {
         "{t}"
     );
     assert!(
-        t.contains("tmc3500_up{printer=\"127.0.0.2\",queue=\"TM-C3500-2\"} 1"),
+        t.contains(&format!(
+            "tmc3500_up{{printer=\"{second_host}\",queue=\"TM-C3500-2\"}} 1"
+        )),
         "{t}"
     );
     let raw = std::fs::read_to_string(h.dir.path().join("alerts.jsonl")).unwrap();
@@ -425,7 +431,9 @@ fn once_polls_every_configured_printer() {
     let t = std::fs::read_to_string(h.textfile()).unwrap();
     assert!(t.contains("queue=\"TM-C3500-1\"} 1"), "{t}");
     assert!(
-        t.contains("tmc3500_up{printer=\"127.0.0.2\",queue=\"TM-C3500-2\"} 0"),
+        t.contains(&format!(
+            "tmc3500_up{{printer=\"{second_host}\",queue=\"TM-C3500-2\"}} 0"
+        )),
         "{t}"
     );
 }

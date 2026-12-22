@@ -550,6 +550,10 @@ impl Backend {
 
     /// After EOF: read the back-channel until the printer closes the connection.
     fn drain(&mut self, stream: &mut TcpStream, total: u64) -> Result<u64, SendError> {
+        #[cfg(target_os = "macos")]
+        self.log.warning(
+            "TCP delivery cannot be verified from the send queue on macOS; waiting for the printer to close the connection",
+        );
         let mut back: Vec<u8> = Vec::new();
         let mut discarded = 0usize;
         let mut buf = vec![0u8; 4096];
@@ -700,6 +704,7 @@ impl Backend {
             }
         ));
         let n = self.job.copies.max(1);
+        let mut marker_created = false;
         for copy in 1..=n {
             self.copies = (copy, n);
             let input = match self.open_input() {
@@ -741,6 +746,20 @@ impl Backend {
             } else {
                 input
             };
+            if !marker_created {
+                let marker = format!(
+                    "job {} may have been sent; check the printer before releasing it\n",
+                    self.job.job_id
+                );
+                if let Err(e) = markers::create_marker(&state_dir, &self.job.job_id, &marker) {
+                    let msg = format!(
+                        "Cannot persist restart marker before sending job {} ({e}); job held without sending data.",
+                        self.job.job_id
+                    );
+                    return self.hold(EventKind::JobHeld, "", &msg);
+                }
+                marker_created = true;
+            }
             match self.deliver(input) {
                 Ok(total) => {
                     self.prior += total;

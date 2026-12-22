@@ -42,6 +42,7 @@ pub fn ppd_defaults(ppd: &str) -> String {
 pub fn page_size_from_header(h: &PageHeader) -> Option<String> {
     let n = h.page_size_name.as_str();
     if n == "Label108x174.8mm"
+        || n == "Badge106x275mm"
         || (n.starts_with("Custom.") && n.chars().all(|c| c.is_ascii_graphic()))
     {
         return Some(n.to_string());

@@ -239,6 +239,39 @@ fn normal_job_from_file_is_delivered_byte_identical() {
 }
 
 #[test]
+fn job_is_not_sent_without_a_writable_restart_marker() {
+    let h = H::new(&big_job());
+    std::fs::remove_dir(h.dir.path().join("state")).unwrap();
+    std::fs::write(h.dir.path().join("state"), "not a directory").unwrap();
+    let r = h.run_file();
+    assert_eq!(r.code, 3, "{}", r.stderr);
+    assert_eq!(h.fake.connection_count(), 0);
+    assert!(r.stderr.contains("marker"), "{}", r.stderr);
+}
+
+#[test]
+fn abrupt_backend_death_leaves_a_marker_before_sending() {
+    let mut job = Vec::new();
+    for _ in 0..16 {
+        job.extend_from_slice(&big_job());
+    }
+    let h = H::new(&job);
+    h.fake.set_paused(true);
+    let mut child = h.spawn_file(&h.uri());
+    wait_for("connection", Duration::from_secs(5), || {
+        h.fake.connection_count() == 1
+    });
+    wait_for("restart marker", Duration::from_secs(5), || {
+        h.dir.path().join("state/partial-job-42").exists()
+    });
+    child.kill().unwrap();
+    child.wait().unwrap();
+    let r = h.run_file();
+    assert_eq!(r.code, 3, "{}", r.stderr);
+    assert_eq!(h.fake.connection_count(), 1);
+}
+
+#[test]
 fn normal_job_from_stdin_is_delivered_byte_identical() {
     let job = capture("000_default_t1.prn");
     let h = H::new(&job);
@@ -687,14 +720,23 @@ fn hold_after_everything_was_delivered_says_so() {
     h.fake.set_paused(true);
     let r = h.run_file();
     assert_eq!(r.code, 3, "{}", r.stderr);
+    #[cfg(target_os = "linux")]
+    {
+        assert!(
+            r.stderr.contains("bytes were delivered to the printer"),
+            "{}",
+            r.stderr
+        );
+        assert!(
+            r.stderr
+                .contains("do not release it unless output is missing"),
+            "{}",
+            r.stderr
+        );
+    }
+    #[cfg(target_os = "macos")]
     assert!(
-        r.stderr.contains("bytes were delivered to the printer"),
-        "{}",
-        r.stderr
-    );
-    assert!(
-        r.stderr
-            .contains("do not release it unless output is missing"),
+        r.stderr.contains("held and NOT reprinted automatically"),
         "{}",
         r.stderr
     );

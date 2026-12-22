@@ -24,6 +24,8 @@ tmc3500ctl --json status
 | [docs/operations.md](docs/operations.md) | administrators: install, print options, held jobs, alerts, hardening, troubleshooting |
 | [docs/api.md](docs/api.md) | integrators: every interface (options, CLI/JSON, alerts, metrics, config) and what works and what doesn't yet |
 | [docs/developer-guide.md](docs/developer-guide.md) | developers: architecture, data flow, tests, recipes for common changes |
+| [docs/macos-driver.md](docs/macos-driver.md) | experimental macOS CUPS queue, install and app usage |
+| [docs/macos-experiment.md](docs/macos-experiment.md) | experimental macOS command-line rendering and direct Ethernet send |
 | [AGENTS.md](AGENTS.md) | LLM agents and newcomers: commands, hard rules, known traps |
 | [docs/superpowers/specs/…-design.md](docs/superpowers/specs/2026-11-03-tmc3500-linux-driver-design.md) | the design and the reverse-engineered protocol |
 | [docs/phase5-real-printer-checklist.md](docs/phase5-real-printer-checklist.md) | what still has to be confirmed on a real printer |

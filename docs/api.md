@@ -25,7 +25,7 @@ must match the PPD.
 
 | option | values | Windows setting |
 |---|---|---|
-| `PageSize` | `Label108x174.8mm`, `Custom.<w>x<h><unit>` (unit `in`, `mm`, `cm` or `pt`; width 1.00–4.25 in, length 0.31–44 in) | Media size |
+| `PageSize` | `Label108x174.8mm`, `Badge106x275mm` (macOS queue), `Custom.<w>x<h><unit>` (unit `in`, `mm`, `cm` or `pt`; width 1.00–4.25 in, length 0.31–44 in) | Media size |
 | `TmMediaForm` | `DieCutGap`, `DieCutBlackMark`, `ContinuousLabel`, `ContinuousPaper`, `ContinuousPaperBlackMark` | Media form |
 | `TmCoating` | `Matte`, `Plain`, `Synthetic`, `Glossy`, `Wristband` | Media coating type |
 | `TmQuality` | `Speed`, `Quality1`, `Quality2` (Plain: Speed only; Wristband: no Quality2) | Print quality |
@@ -290,7 +290,10 @@ installed file documents every key with its default. Sections:
   - Standard CUPS exit codes: 0 ok, 1 failed, 3 hold, 4 stop (invalid URI or config), 5 cancel
     (SIGTERM).
   - Writes `STATE:` and `ATTR:` lines for the reasons and marker levels.
-  - Partial-send markers: `/var/lib/tmc3500/partial-job-<id>`.
+  - Partial-send markers: `/var/lib/tmc3500/partial-job-<id>` by default. A durable, exclusive
+    marker is reserved before connecting; if it cannot be created the job is held without sending.
+    On macOS the TCP send queue is unavailable, so the backend waits for peer closure and holds on
+    timeout rather than assuming delivery.
 
 ## 9. Capabilities and status
 

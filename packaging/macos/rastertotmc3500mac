@@ -1,0 +1,27 @@
+#!/bin/sh
+set -eu
+umask 077
+if [ -z "${PPD:-}" ] || [ ! -r "$PPD" ]; then
+    echo "ERROR: missing CUPS PPD; job not sent" >&2
+    exit 1
+fi
+TMC3500_COLOUR_DIR=/Library/Printers/TMC3500/colour
+export TMC3500_COLOUR_DIR
+tmp=$(mktemp -d "${TMPDIR:-/tmp}/tmc3500.XXXXXX")
+trap 'rm -f "$tmp/job" "$tmp/log"; rmdir "$tmp"' EXIT
+trap 'exit 1' HUP INT TERM
+if /Library/Printers/TMC3500/bin/rastertotmc3500 "$@" > "$tmp/job" 2> "$tmp/log"; then
+    cat "$tmp/log" >&2
+else
+    cat "$tmp/log" >&2
+    exit 1
+fi
+if grep -Fq 'using provisional colours' "$tmp/log"; then
+    echo "ERROR: fitted colour table unavailable; job not sent" >&2
+    exit 1
+fi
+if [ ! -s "$tmp/job" ]; then
+    echo "ERROR: filter produced no job data" >&2
+    exit 1
+fi
+cat "$tmp/job"
