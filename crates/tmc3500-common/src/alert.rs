@@ -343,10 +343,16 @@ pub fn owner_allowed(uid: u32, euid: u32) -> bool {
     uid == 0 || uid == euid
 }
 
-/// The effective uid of this process (owner of `/proc/self`); `u32::MAX` if unknown, which
-/// then only allows root-owned hooks.
+/// The effective uid, or `u32::MAX` if unknown, which only allows root-owned hooks.
 pub fn effective_uid() -> u32 {
-    std::fs::metadata("/proc/self").map_or(u32::MAX, |m| m.uid())
+    #[cfg(target_os = "macos")]
+    {
+        rustix::process::geteuid().as_raw()
+    }
+    #[cfg(not(target_os = "macos"))]
+    {
+        std::fs::metadata("/proc/self").map_or(u32::MAX, |m| m.uid())
+    }
 }
 
 fn untrusted(md: &std::fs::Metadata, euid: u32) -> Option<String> {

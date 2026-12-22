@@ -1,0 +1,17 @@
+#!/bin/sh
+if [ "$#" -eq 0 ]; then
+    echo 'network tmc3500mac "Epson TM-C3500" "Epson TM-C3500 (tmc3500)"'
+    exit 0
+fi
+case "${DEVICE_URI:-}" in
+    tmc3500mac://*) DEVICE_URI="tmc3500://${DEVICE_URI#tmc3500mac://}" ;;
+    *) echo "ERROR: invalid tmc3500mac device URI" >&2; exit 4 ;;
+esac
+TMC3500_CONFIG=/Library/Printers/TMC3500/tmc3500.toml
+if [ ! -f "$TMC3500_CONFIG" ] || [ ! -r "$TMC3500_CONFIG" ] || \
+    ! grep -Fxq 'state_dir = "/private/var/db/tmc3500-macos"' "$TMC3500_CONFIG"; then
+    echo "ERROR: missing or invalid TMC3500 configuration; stopping queue" >&2
+    exit 4
+fi
+export DEVICE_URI TMC3500_CONFIG
+exec /Library/Printers/TMC3500/bin/tmc3500 "$@"

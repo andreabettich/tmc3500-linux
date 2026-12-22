@@ -131,6 +131,27 @@ fn default_t1_job_matches_capture_000() {
 }
 
 #[test]
+fn badge_media_name_in_raster_preserves_exact_dimensions() {
+    let mut ras = raster(&[(1, 1, [720, 360], vec![255; 3])]);
+    ras[4 + 1732..4 + 1796].fill(0);
+    ras[4 + 1732..4 + 1747].copy_from_slice(b"Badge106x275mm\0");
+    let (a, out_a, err_a) = run(&["7", "u", "t", "1", "TmQuality=Quality1"], &ras);
+    let (b, out_b, err_b) = run(
+        &[
+            "7",
+            "u",
+            "t",
+            "1",
+            "PageSize=Custom.106x275mm TmQuality=Quality1",
+        ],
+        &ras,
+    );
+    assert_eq!(a, 0, "{err_a}");
+    assert_eq!(b, 0, "{err_b}");
+    assert_eq!(masked_skeleton(&out_a), masked_skeleton(&out_b));
+}
+
+#[test]
 fn t2_bars_match_capture_002() {
     let (code, out, err) = run(
         &["7", "user", "t2", "1", ""],

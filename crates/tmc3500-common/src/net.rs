@@ -1,5 +1,5 @@
-//! TCP send-queue inspection without `unsafe`: reads the `tx_queue` column of
-//! `/proc/net/tcp` / `/proc/net/tcp6` for one connection.
+//! On Linux, inspect TCP send queues without `unsafe` using `/proc/net/tcp*`.
+//! Other platforms conservatively report that the queue is unknown.
 use std::net::{SocketAddr, TcpStream};
 
 fn hex_addr(a: &SocketAddr) -> String {
@@ -36,6 +36,7 @@ pub fn parse_tx_queue(table: &str, local: &SocketAddr, peer: &SocketAddr) -> Opt
 }
 
 /// Bytes written to `stream` that the peer has not acknowledged yet (`None` = cannot tell).
+#[cfg(target_os = "linux")]
 pub fn send_queue(stream: &TcpStream) -> Option<u64> {
     let local = stream.local_addr().ok()?;
     let peer = stream.peer_addr().ok()?;
@@ -54,9 +55,15 @@ pub fn send_queue(stream: &TcpStream) -> Option<u64> {
     parse_tx_queue(&text, &local, &peer)
 }
 
+#[cfg(not(target_os = "linux"))]
+pub fn send_queue(_stream: &TcpStream) -> Option<u64> {
+    None
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[cfg(target_os = "linux")]
     use std::io::Write;
 
     const TABLE: &str = "  sl  local_address rem_address   st tx_queue rx_queue tr tm->when retrnsmt   uid  timeout inode
@@ -77,6 +84,7 @@ mod tests {
         );
     }
 
+    #[cfg(target_os = "linux")]
     #[test]
     fn live_socket_queue_grows_when_the_peer_does_not_read() {
         let l = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
